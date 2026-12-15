@@ -1,0 +1,30 @@
+/* iOS Home screen shortcut menu: Option to launch the app to the app icon customization screen */
+"App Icon" = "Lietotnes ikona";
+
+/* (No Comment) */
+"New Private Tab" = "Jauna privātā cilne";
+
+/* (No Comment) */
+"New Tab" = "Jauna cilne";
+
+/* Privacy - Camera Usage Description */
+"NSCameraUsageDescription" = "Firefox var izmantot jūsu kameru, lai skenētu QR kodus vai uzņemtu fotoattēlus un video.";
+
+/* Privacy - Face ID Usage Description */
+"NSFaceIDUsageDescription" = "Firefox ir nepieciešams Face ID, lai piekļūtu saglabātajām parolēm un maksājumu veidiem.";
+
+/* Privacy - Location When In Use Usage Description */
+"NSLocationWhenInUseUsageDescription" = "Lapas, ko apmeklējat var prasīt jūsu atrašanās vietu.";
+
+/* Privacy - Microphone Usage Description */
+"NSMicrophoneUsageDescription" = "Šis ļauj uzņemt un augšupielādēt video.";
+
+/* Privacy - Photo Library Additions Usage Description */
+"NSPhotoLibraryAddUsageDescription" = "Tas ļauj saglabāt foto.";
+
+/* Privacy - Speech Recognition Usage Description */
+"NSSpeechRecognitionUsageDescription" = "Tas ļauj Firefox pārvērst jūsu audio tekstā.";
+
+/* (No Comment) */
+"Scan QR Code" = "Skanēt QR kodu";
+

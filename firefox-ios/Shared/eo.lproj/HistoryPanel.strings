@@ -1,0 +1,24 @@
+/* Action button for deleting history entries in the history panel. */
+"Delete" = "Forigi";
+
+/* Destructive action button on the “Clear browsing history“ action sheet used to clear all browsing history */
+"LibraryPanel.History.AllTimeOption.v138" = "Ĉiam";
+
+/* Message of the confirmation dialogue to clear browsing data. Explains what data will be deleted, including history synced with other devices. %@ is the app name (e.g. Firefox). */
+"LibraryPanel.History.ClearHistorySheet.Title.v162" = "Forigi historion, kuketojn kaj aliajn retumajn datumojn el %@. Tio inkluzivas la historion spegulitan el aliaj aparatoj.";
+
+/* Destructive action button on the “Clear browsing history“ action sheet used to clear browsing history for the last 4 weeks */
+"LibraryPanel.History.LastFourWeeksOption.v138" = "Antaŭaj 4 semajnoj";
+
+/* Destructive action button on the “Clear browsing history“ action sheet used to clear browsing history for the last hour */
+"LibraryPanel.History.LastHourOption.v138" = "Lasta horo";
+
+/* Destructive action button on the “Clear browsing history“ action sheet used to clear browsing history for the last 7 days */
+"LibraryPanel.History.LastSevenDaysOption.v138" = "Antaŭaj 7 tagoj";
+
+/* Destructive action button on the “Clear browsing history“ action sheet used to clear browsing history for the last 24 hours */
+"LibraryPanel.History.LastTwentyFourHoursOption.v138" = "Lastaj 24 horoj";
+
+/* Title of the “Clear browsing history“ action sheet */
+"LibraryPanel.History.Title.v138" = "Tio ĉi forigas historion (inkluzive de la historio spegulita el aliaj aparatoj), kuketojn kaj aliajn retumajn datumojn.";
+

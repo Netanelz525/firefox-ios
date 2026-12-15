@@ -1,0 +1,384 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/
+
+import Common
+import ModifiedCopy
+import Redux
+import ToolbarKit
+import SummarizeKit
+
+@Copyable
+struct AddressBarState: StateType, Sendable, Equatable {
+    var windowUUID: WindowUUID
+    var editingAccessoryAction: ToolbarActionConfiguration?
+    var url: URL?
+    var searchTerm: String?
+    var hasOnlySecureContent: Bool?
+    var isWebsiteMode: Bool
+    var safeListedURLImageName: String?
+    var isEditing: Bool
+    var shouldShowKeyboard: Bool
+    var shouldSelectSearchTerm: Bool
+    var isLoading: Bool
+    let readerModeState: ReaderModeState?
+    let canSummarize: Bool
+    let translationConfiguration: TranslationConfiguration?
+    let didStartTyping: Bool
+    let isEmptySearch: Bool
+    /// Stores the alternative search engine that the user has temporarily selected (otherwise use the default)
+    let alternativeSearchEngine: SearchEngineModel?
+    let isNovaDesignEnabled: Bool
+
+    private static let cancelEditAction = ToolbarActionConfiguration(
+        actionType: .cancelEdit,
+        iconName: StandardImageIdentifiers.Large.chevronLeft,
+        isFlippedForRTL: true,
+        isEnabled: true,
+        a11yLabel: AccessibilityIdentifiers.GeneralizedIdentifiers.back,
+        a11yId: AccessibilityIdentifiers.Browser.UrlBar.cancelButton)
+
+    private static let googleLensAction = ToolbarActionConfiguration(
+        actionType: .googleLens,
+        iconName: StandardImageIdentifiers.Medium.logoGoogleLens,
+        isEnabled: true,
+        contextualHintType: TipKitHintType.googleLens.rawValue,
+        a11yLabel: .AddressToolbar.GoogleLens.A11yLabel,
+        a11yId: AccessibilityIdentifiers.Browser.AddressToolbar.googleLensButton,
+        menuElements: [
+            ToolbarMenuElementConfiguration(
+                actionType: .googleLensTakePhoto,
+                title: .AddressToolbar.GoogleLens.ContextMenu.TakePhotoActionTitle,
+                imageName: StandardImageIdentifiers.Large.screenshot,
+                a11yIdentifier: AccessibilityIdentifiers.Browser.AddressToolbar.googleLensTakePhotoAction
+            ),
+            ToolbarMenuElementConfiguration(
+                actionType: .googleLensPhotoLibrary,
+                title: .AddressToolbar.GoogleLens.ContextMenu.PhotoLibraryActionTitle,
+                imageName: StandardImageIdentifiers.Large.image,
+                a11yIdentifier: AccessibilityIdentifiers.Browser.AddressToolbar.googleLensPhotoLibraryAction
+            )
+        ])
+
+    init(windowUUID: WindowUUID) {
+        self.init(
+            windowUUID: windowUUID,
+            editingAccessoryAction: nil,
+            url: nil,
+            searchTerm: nil,
+            hasOnlySecureContent: nil,
+            isWebsiteMode: false,
+            safeListedURLImageName: nil,
+            isEditing: false,
+            shouldShowKeyboard: false,
+            shouldSelectSearchTerm: false,
+            isLoading: false,
+            readerModeState: nil,
+            canSummarize: false,
+            translationConfiguration: nil,
+            didStartTyping: false,
+            isEmptySearch: true,
+            alternativeSearchEngine: nil,
+            isNovaDesignEnabled: false
+        )
+    }
+
+    init(windowUUID: WindowUUID,
+         editingAccessoryAction: ToolbarActionConfiguration?,
+         url: URL?,
+         searchTerm: String?,
+         hasOnlySecureContent: Bool?,
+         isWebsiteMode: Bool,
+         safeListedURLImageName: String?,
+         isEditing: Bool,
+         shouldShowKeyboard: Bool,
+         shouldSelectSearchTerm: Bool,
+         isLoading: Bool,
+         readerModeState: ReaderModeState?,
+         canSummarize: Bool,
+         translationConfiguration: TranslationConfiguration?,
+         didStartTyping: Bool,
+         isEmptySearch: Bool,
+         alternativeSearchEngine: SearchEngineModel?,
+         isNovaDesignEnabled: Bool) {
+        self.windowUUID = windowUUID
+        self.editingAccessoryAction = editingAccessoryAction
+        self.url = url
+        self.searchTerm = searchTerm
+        self.hasOnlySecureContent = hasOnlySecureContent
+        self.isWebsiteMode = isWebsiteMode
+        self.safeListedURLImageName = safeListedURLImageName
+        self.isEditing = isEditing
+        self.shouldShowKeyboard = shouldShowKeyboard
+        self.shouldSelectSearchTerm = shouldSelectSearchTerm
+        self.isLoading = isLoading
+        self.readerModeState = readerModeState
+        self.didStartTyping = didStartTyping
+        self.isEmptySearch = isEmptySearch
+        self.alternativeSearchEngine = alternativeSearchEngine
+        self.canSummarize = canSummarize
+        self.translationConfiguration = translationConfiguration
+        self.isNovaDesignEnabled = isNovaDesignEnabled
+    }
+
+    static let reducer: Reducer<Self> = (legacyReducer, modernReducer)
+
+    static let modernReducer: ReducerMethod<Self> = { state, action, actionWindowUUID in
+        guard let action = action as? ToolbarModernAction else { return defaultState(from: state) }
+        switch action {
+        case .didKeyboardRequestChange(let shouldShow):
+            return state.copy(shouldShowKeyboard: shouldShow)
+        case .cancelEdit(let url):
+            return handleCancelEditAction(state: state, url: url)
+        case .searchTermDidSet(let searchTerm):
+            return handleSearchTermDidSetAction(state: state, searchTerm: searchTerm)
+        case .lockIconChanged(let hasOnlySecureContent, let isWebsiteMode):
+            return state
+                .copy(hasOnlySecureContent: hasOnlySecureContent)
+                .copy(isWebsiteMode: isWebsiteMode)
+        case .searchTermDidChange(let isEmpty):
+            return handleSearchTermDidChangeAction(state: state, isEmpty: isEmpty)
+        case .searchTermDidClear:
+            return handleSearchTermDidClearAction(state: state)
+        case .websiteLoadingStateDidChange(let isLoading):
+            return state.copy(isLoading: isLoading)
+        case .canSummarizeDidChange(let canSummarize):
+            return state.copy(canSummarize: canSummarize)
+        case .readerModeStateDidChange(let readerModeState):
+            return state.copy(readerModeState: readerModeState)
+        default:
+            return defaultState(from: state)
+        }
+    }
+
+    // swiftlint:disable:next closure_body_length
+    static let legacyReducer: LegacyReducerMethod<Self> = { state, action in
+        guard action.windowUUID == .unavailable || action.windowUUID == state.windowUUID
+        else {
+            return defaultState(from: state)
+        }
+
+        switch action.actionType {
+        case ToolbarActionType.didLoadToolbars:
+            return handleDidLoadToolbarsAction(state: state, action: action)
+
+        // Translation related actions
+        case TranslationsActionType.didStartTranslatingPage,
+            TranslationsActionType.translationCompleted,
+            TranslationsActionType.receivedTranslationLanguage,
+            TranslationsActionType.didReceiveErrorTranslating,
+            TranslationsActionType.didTranslationSettingsChange:
+            return handleLeadingPageTranslationAction(state: state, action: action)
+
+        case ToolbarActionType.urlDidChange:
+            return handleUrlDidChangeAction(state: state, action: action)
+
+        case ToolbarActionType.didStartEditingUrl:
+            return handleDidStartEditingUrlAction(state: state, action: action)
+
+        case ToolbarActionType.didStartTyping:
+            return handleDidStartTypingAction(state: state, action: action)
+
+        case SearchEngineSelectionActionType.didTapSearchEngine:
+            return handleDidTapSearchEngine(state: state, action: action)
+
+        case SearchEngineSelectionMiddlewareActionType.didClearAlternativeSearchEngine:
+            return handleDidClearAlternativeSearchEngine(state: state, action: action)
+
+        case ToolbarMiddlewareActionType.googleLensAvailabilityDidChange:
+            return handleGoogleLensAvailabilityDidChange(state: state, action: action)
+
+        default:
+            return defaultState(from: state)
+        }
+    }
+
+    @MainActor
+    private static func handleDidLoadToolbarsAction(state: Self, action: Action) -> Self {
+        guard let toolbarAction = action as? ToolbarAction else { return defaultState(from: state) }
+
+        return state
+            .copy(editingAccessoryAction: nil)
+            .copy(url: nil)
+            .copy(searchTerm: nil)
+            .copy(hasOnlySecureContent: nil)
+            .copy(isWebsiteMode: false)
+            .copy(safeListedURLImageName: nil)
+            .copy(isEditing: false)
+            .copy(shouldShowKeyboard: false)
+            .copy(shouldSelectSearchTerm: false)
+            .copy(isLoading: false)
+            .copy(readerModeState: nil)
+            .copy(canSummarize: false)
+            .copy(translationConfiguration: nil)
+            .copy(didStartTyping: false)
+            .copy(isEmptySearch: true)
+            .copy(isNovaDesignEnabled: toolbarAction.isNovaDesignEnabled ?? state.isNovaDesignEnabled)
+    }
+
+    @MainActor
+    private static func handleLeadingPageTranslationAction(state: Self, action: Action) -> Self {
+        guard let translationsAction = action as? TranslationsAction else {
+            return defaultState(from: state)
+        }
+
+        let translationConfiguration = translationsAction.translationConfiguration
+        return state
+            .copy(translationConfiguration: translationConfiguration)
+    }
+
+    @MainActor
+    private static func handleUrlDidChangeAction(state: Self, action: Action) -> Self {
+        guard let toolbarAction = action as? ToolbarAction else { return defaultState(from: state) }
+
+        let isEmptySearch = toolbarAction.url == nil
+        let translationConfiguration = resolveTranslationConfig(from: toolbarAction,
+                                                                existingConfig: state.translationConfiguration)
+
+        return state
+            .copy(url: toolbarAction.url)
+            .copy(searchTerm: nil)
+            .copy(hasOnlySecureContent: toolbarAction.hasOnlySecureContent ?? state.hasOnlySecureContent)
+            .copy(isWebsiteMode: toolbarAction.isWebsiteMode ?? state.isWebsiteMode)
+            .copy(safeListedURLImageName: toolbarAction.safeListedURLImageName)
+            .copy(translationConfiguration: translationConfiguration)
+            .copy(isEmptySearch: isEmptySearch)
+    }
+
+    private static func resolveTranslationConfig(
+        from action: ToolbarAction,
+        existingConfig: TranslationConfiguration?
+    ) -> TranslationConfiguration? {
+        // The action's config is authoritative — it carries the originating tab's persisted state
+        // (see `Tab.translationConfiguration`). Inheriting the existing Redux state here would leak
+        // the previous tab's icon onto a new tab whose own state is nil (FXIOS-15606).
+        return action.translationConfiguration ?? existingConfig
+    }
+
+    @MainActor
+    private static func handleSearchTermDidSetAction(state: Self, searchTerm: String?) -> Self {
+        let isEmptySearch = searchTerm == nil || searchTerm?.isEmpty == true
+        // This action always puts the address bar into editing mode.
+
+        return state
+            .copy(searchTerm: searchTerm)
+            .copy(isEditing: true)
+            .copy(shouldShowKeyboard: true)
+            .copy(shouldSelectSearchTerm: false)
+            .copy(didStartTyping: false)
+            .copy(isEmptySearch: isEmptySearch)
+    }
+
+    @MainActor
+    private static func handleDidStartEditingUrlAction(state: Self, action: Action) -> Self {
+        guard let toolbarAction = action as? ToolbarAction else { return defaultState(from: state) }
+
+        let searchTerm = toolbarAction.searchTerm ?? state.searchTerm
+        let locationText = searchTerm ?? state.url?.absoluteString
+        let isEmptySearch = locationText == nil || locationText?.isEmpty == true
+        // This action always puts the address bar into editing mode.
+        // Declared once and reused so the actions computed here can never drift out of sync
+        let isEditing = true
+
+        return state
+            .copy(searchTerm: searchTerm)
+            .copy(isEditing: isEditing)
+            .copy(shouldShowKeyboard: true)
+            .copy(shouldSelectSearchTerm: true)
+            .copy(didStartTyping: false)
+            .copy(isEmptySearch: isEmptySearch)
+    }
+
+    @MainActor
+    private static func handleCancelEditAction(state: Self, url: URL?) -> Self {
+        let url = url ?? state.url
+        let isEmptySearch = url == nil
+        // This action always leaves editing mode. Declared once and reused so the actions computed here
+        // can never drift out of sync
+        let isEditing = false
+
+        return state
+            .copy(url: url)
+            .copy(searchTerm: nil)
+            .copy(isEditing: isEditing)
+            .copy(shouldShowKeyboard: false)
+            .copy(shouldSelectSearchTerm: false)
+            .copy(didStartTyping: false)
+            .copy(isEmptySearch: isEmptySearch)
+    }
+
+    private static func handleSearchTermDidClearAction(state: Self) -> Self {
+        return state
+            .copy(searchTerm: nil)
+            .copy(isEditing: true)
+            .copy(isEmptySearch: true)
+    }
+
+    private static func handleSearchTermDidChangeAction(state: Self, isEmpty: Bool) -> Self {
+        return state
+            .copy(isEditing: true)
+            .copy(shouldSelectSearchTerm: false)
+            .copy(didStartTyping: true)
+            .copy(isEmptySearch: isEmpty)
+    }
+
+    private static func handleDidStartTypingAction(state: Self, action: Action) -> Self {
+        guard action is ToolbarAction else { return defaultState(from: state) }
+
+        return state
+            .copy(shouldSelectSearchTerm: false)
+            .copy(didStartTyping: true)
+    }
+
+    private static func handleDidTapSearchEngine(state: Self, action: Action) -> Self {
+        guard let searchEngineSelectionAction = action as? SearchEngineSelectionAction,
+              let selectedSearchEngine = searchEngineSelectionAction.selectedSearchEngine
+        else { return defaultState(from: state) }
+
+        return state.copy(alternativeSearchEngine: selectedSearchEngine)
+    }
+
+    private static func handleDidClearAlternativeSearchEngine(state: Self, action: Action) -> Self {
+        guard action is SearchEngineSelectionAction else { return defaultState(from: state) }
+
+        return state.copy(alternativeSearchEngine: nil)
+    }
+
+    private static func handleGoogleLensAvailabilityDidChange(state: Self, action: Action) -> Self {
+        guard let toolbarAction = action as? ToolbarMiddlewareAction,
+              let isGoogleLensEnabled = toolbarAction.isGoogleLensEnabled else {
+            return defaultState(from: state)
+        }
+
+        return state.copy(editingAccessoryAction: editingAccessoryAction(isGoogleLensEnabled: isGoogleLensEnabled))
+    }
+
+    static func defaultState(from state: AddressBarState) -> Self {
+        return AddressBarState(
+            windowUUID: state.windowUUID,
+            editingAccessoryAction: state.editingAccessoryAction,
+            url: state.url,
+            searchTerm: state.searchTerm,
+            hasOnlySecureContent: state.hasOnlySecureContent,
+            isWebsiteMode: state.isWebsiteMode,
+            safeListedURLImageName: state.safeListedURLImageName,
+            isEditing: state.isEditing,
+            shouldShowKeyboard: state.shouldShowKeyboard,
+            shouldSelectSearchTerm: state.shouldSelectSearchTerm,
+            isLoading: state.isLoading,
+            readerModeState: state.readerModeState,
+            canSummarize: state.canSummarize,
+            translationConfiguration: state.translationConfiguration,
+            didStartTyping: state.didStartTyping,
+            isEmptySearch: state.isEmptySearch,
+            alternativeSearchEngine: state.alternativeSearchEngine,
+            isNovaDesignEnabled: state.isNovaDesignEnabled
+        )
+    }
+
+    private static func editingAccessoryAction(isGoogleLensEnabled: Bool) -> ToolbarActionConfiguration? {
+        guard isGoogleLensEnabled else { return nil }
+
+        return googleLensAction
+    }
+}

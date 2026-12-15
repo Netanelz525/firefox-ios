@@ -1,0 +1,75 @@
+# The configuration for the touFeature feature
+features:
+  tou-feature:
+    no-lint: [MISSING_CONTACTS]
+    description: >
+      This feature is for managing the rollout of the Terms of Use (ToU) implementation.
+    variables:
+      status:
+        description: >
+          Enables the feature
+        type: Boolean
+        default: false
+      max-reminders-count:
+        description: >
+          Maximum number of ToU bottom sheet reminders that can be displayed
+        type: Int
+        default: 2
+      enable-drag-to-dismiss:
+        description: >
+          Whether to show a drag handle on the prompt and allows users to use it to dismiss the prompt.
+        type: Boolean
+        default: true
+      content-option:
+        description: >
+          Determines which predefined title and "learn more" strings are used for the Terms of Use prompt.
+        type: TermsOfUsePromptContentOption
+        default: value-0
+      notification-timestamp:
+        description: >
+          The Unix timestamp in seconds when the notification banner should start appearing. 0 means the banner is not shown.
+        type: Int
+        default: 1765929600000
+      enable-notification-redesign:
+        description: >
+          Whether to display the notification banner redesign. If false the previous design will be displayed.
+        type: Boolean
+        default: false
+    defaults:
+      - channel: beta
+        value:
+          status: false
+          max-reminders-count: 2
+          enable-drag-to-dismiss: true
+          content-option: value-0
+          notification-timestamp: 1765929600000
+          enable-notification-redesign: false
+      - channel: developer
+        value:
+          status: true
+          max-reminders-count: 2
+          enable-drag-to-dismiss: true
+          content-option: value-0
+          notification-timestamp: 1765929600000
+          enable-notification-redesign: false
+
+enums:
+  TermsOfUsePromptContentOption:
+    description: |
+      Determines which predefined title and "learn more" strings are used for the Terms of Use prompt.
+    variants:
+      value-0:
+        description: |
+          Uses the current defaults:
+          - Title: "We've got an update"
+          - Learn more: "Please take a moment to review and accept. Learn more."
+      value-1:
+        description: |
+          Uses the following copy:
+          - Title: "Terms of Use"
+          - Learn more: "You can learn more here."
+      value-2:
+        description: |
+          Uses the following copy:
+          - Title: "A note from Firefox"
+          - Learn more: "You can learn more here."
