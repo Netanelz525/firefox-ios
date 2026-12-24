@@ -9,7 +9,7 @@ on:
   workflow_dispatch: # Allows manual triggering of the workflow
 
 env:
-    SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    SLACK_CONFIGURED: ${{ secrets.WEBHOOK_SLACK_TOKEN != '' }}
 
 jobs:
   fetch-remote-settings:
@@ -62,8 +62,8 @@ jobs:
         if: always()
         run: echo "JOB_LOG_URL=https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" >> $GITHUB_ENV
 
-      - name: Send Slack to notifiy if github action fails
-        if: '!cancelled()'
+      - name: Send Slack notification when configured
+        if: ${{ !cancelled() && env.SLACK_CONFIGURED == 'true' }}
         id: slack
         uses: slackapi/slack-github-action@485a9d42d3a73031f12ec201c457e2162c45d02d # v2.0.0
         env:
